@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRIMSON ENTITY - Weeping Abyss Edition</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      background-color: #020000;
+      overflow: hidden;
+      cursor: crosshair;
+      user-select: none;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    canvas {
+      display: block;
+    }
+
+    /* Subtle initial audio wake-up hint that fades after first click */
+    #audioHint {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: rgba(20, 2, 2, 0.78);
+      color: #ff4d4d;
+      border: 1px solid rgba(255, 42, 42, 0.35);
+      padding: 6px 14px;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border-radius: 4px;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    /* Minimalist Corner Button */
+    #cornerBtn {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 100;
+      background: rgba(15, 2, 2, 0.85);
+      color: #ff2a2a;
+      border: 1px solid rgba(255, 42, 42, 0.45);
+      padding: 8px 14px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      border-radius: 4px;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 18px rgba(220, 0, 0, 0.3);
+    }
+    #cornerBtn:hover {
+      background: rgba(80, 5, 5, 0.95);
+      border-color: #ff2a2a;
+      box-shadow: 0 0 28px rgba(255, 20, 20, 0.8);
+      color: #ffffff;
+    }
+
+    /* Clean Collapsible Control Panel */
+    #controlPanel {
+      position: fixed;
+      bottom: 60px;
+      right: 18px;
+      width: 300px;
+      z-index: 99;
+      background: rgba(8, 1, 1, 0.94);
+      border: 1px solid rgba(255, 42, 42, 0.45);
+      border-radius: 6px;
+      padding: 16px;
+      color: #e6c8c8;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 45px rgba(0, 0, 0, 0.95), 0 0 35px rgba(200, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px) scale(0.97);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #controlPanel.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .panel-header {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ff2a2a;
+      border-bottom: 1px solid rgba(255, 42, 42, 0.25);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-group {
+      margin-bottom: 12px;
+    }
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 5px;
+      color: #c4a3a3;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .control-val {
+      color: #ff3b3b;
+      font-weight: bold;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+    }
+    .swatch {
+      flex: 1;
+      height: 22px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .swatch:hover {
+      transform: scale(1.06);
+    }
+    .swatch.active {
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff2a2a;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(255, 42, 42, 0.9);
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #c4a3a3;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .btn-action {
+      padding: 7px 6px;
+      background: rgba(190, 12, 12, 0.28);
+      border: 1px solid rgba(255, 42, 42, 0.45);
+      color: #ff6b6b;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: all 0.2s;
+    }
+    .btn-action:hover {
+      background: rgba(230, 15, 15, 0.65);
+      color: #ffffff;
+    }
+    .file-upload-label {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 7px;
+      background: rgba(40, 10, 10, 0.6);
+      border: 1px dashed rgba(255, 70, 70, 0.5);
+      color: #ff9999;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .file-upload-label:hover {
+      background: rgba(90, 15, 15, 0.8);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="asciiCanvas"></canvas>
+
+<div id="audioHint">CLICK ANYWHERE TO AWAKEN AUDIO & WEEPING SOULS</div>
+
+<!-- Single Corner Button -->
+<button id="cornerBtn" title="Configure Nightmare">◉ ENTITY</button>
+
+<!-- Clean Collapsible Menu -->
+<div id="controlPanel">
+  <div class="panel-header">
+    <span>WEEPING ABYSS</span>
+    <span style="font-size:9px; opacity:0.65;">v6.0</span>
+  </div>
+
+  <div class="control-group">
+    <div class="control-label"><span>Entity Hue</span><span class="control-val" id="hueName">CRIMSON</span></div>
+    <div class="color-row">
+      <div class="swatch active" data-theme="crimson" style="background: #d91616;" title="Crimson Blood"></div>
+      <div class="swatch" data-theme="abyss" style="background: #187bcd;" title="Abyssal Ice"></div>
+      <div class="swatch" data-theme="venom" style="background: #28b836;" title="Toxic Bile"></div>
+      <div class="swatch" data-theme="void" style="background: #9d24d6;" title="Eldritch Void"></div>
+      <div class="swatch" data-theme="ember" style="background: #e07b16;" title="Hellfire Amber"></div>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-label"><span>Master Volume</span><span class="control-val" id="volVal">100%</span></div>
+    <input type="range" id="volSlider" min="0" max="150" value="100" step="5">
+  </div>
+
+  <div class="control-group">
+    <div class="control-label"><span>ASCII Detail</span><span class="control-val" id="densityVal">ULTRA (7px)</span></div>
+    <input type="range" id="densitySlider" min="6" max="13" value="7" step="1">
+  </div>
+
+  <div class="control-group">
+    <div class="control-label"><span>Nightmare Chaos</span><span class="control-val" id="chaosVal">90%</span></div>
+    <input type="range" id="chaosSlider" min="0" max="100" value="90" step="5">
+  </div>
+
+  <div class="control-group toggle-row">
+    <span>Crying & Wailing Souls</span>
+    <input type="checkbox" id="cryingToggle" checked style="accent-color: #ff2a2a; cursor: pointer;">
+  </div>
+
+  <div class="control-group toggle-row">
+    <span>Random Hallucinations</span>
+    <input type="checkbox" id="hallucinationToggle" checked style="accent-color: #ff2a2a; cursor: pointer;">
+  </div>
+
+  <div class="control-group">
+    <label class="file-upload-label" for="customAudioInput" id="uploadLabel">
+      + LOAD CUSTOM CRYING/SCREAM MP3
+    </label>
+    <input type="file" id="customAudioInput" accept="audio/*" style="display: none;">
+  </div>
+
+  <div class="control-group">
+    <div class="btn-grid">
+      <button class="btn-action" id="scareBtn">⚡ JUMPSCARE</button>
+      <button class="btn-action" id="cryBtn">😭 WAILING CRY</button>
+      <button class="btn-action" id="npcBtn">💀 SOUL RIP</button>
+      <button class="btn-action" id="rebukeBtn">👁️ 90s GLITCH</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('asciiCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // UI Elements
+  const audioHint = document.getElementById('audioHint');
+  const cornerBtn = document.getElementById('cornerBtn');
+  const controlPanel = document.getElementById('controlPanel');
+  const volSlider = document.getElementById('volSlider');
+  const densitySlider = document.getElementById('densitySlider');
+  const chaosSlider = document.getElementById('chaosSlider');
+  const cryingToggle = document.getElementById('cryingToggle');
+  const hallucinationToggle = document.getElementById('hallucinationToggle');
+  const customAudioInput = document.getElementById('customAudioInput');
+  const uploadLabel = document.getElementById('uploadLabel');
+
+  cornerBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+  controlPanel.addEventListener('mousedown', (e) => e.stopPropagation());
+
+  cornerBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    controlPanel.classList.toggle('open');
+    initAudio();
+  });
+
+  // Themes
+  const themes = {
+    crimson: {
+      name: 'CRIMSON', bg: '#020000', irisMain: '#c91212', irisActive: '#ff1414',
+      irisInner: '#ff4242', irisRim: '#330000', vein: '#991111', veinActive: '#ff1717',
+      staticDark: '#2b0404', staticActive: '#660808', lid: '#4a0606', uiAccent: '#ff2a2a'
+    },
+    abyss: {
+      name: 'ABYSSAL', bg: '#000205', irisMain: '#1273c9', irisActive: '#249eff',
+      irisInner: '#70c4ff', irisRim: '#001833', vein: '#144d8f', veinActive: '#1c84e6',
+      staticDark: '#04162b', staticActive: '#08325e', lid: '#06244a', uiAccent: '#3ba4ff'
+    },
+    venom: {
+      name: 'VENOM', bg: '#000300', irisMain: '#1ea32b', irisActive: '#2eff43',
+      irisInner: '#80ff8c', irisRim: '#002904', vein: '#1b7323', veinActive: '#25c935',
+      staticDark: '#042407', staticActive: '#094f10', lid: '#063b0b', uiAccent: '#3bff4e'
+    },
+    void: {
+      name: 'ELDRITCH', bg: '#020004', irisMain: '#831ec9', irisActive: '#b33dff',
+      irisInner: '#d58cff', irisRim: '#1d0033', vein: '#5b148f', veinActive: '#9d24e6',
+      staticDark: '#19042b', staticActive: '#38085e', lid: '#29064a', uiAccent: '#b84dff'
+    },
+    ember: {
+      name: 'HELLFIRE', bg: '#030100', irisMain: '#c96112', irisActive: '#ff8214',
+      irisInner: '#ffb342', irisRim: '#331400', vein: '#8f3f14', veinActive: '#e66317',
+      staticDark: '#2b1204', staticActive: '#5e2708', lid: '#4a1d06', uiAccent: '#ff8c3b'
+    }
+  };
+
+  let currentTheme = themes.crimson;
+
+  document.querySelectorAll('.swatch').forEach(swatch => {
+    swatch.addEventListener('click', () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      swatch.classList.add('active');
+      currentTheme = themes[swatch.getAttribute('data-theme')];
+      document.getElementById('hueName').textContent = currentTheme.name;
+      cornerBtn.style.color = currentTheme.uiAccent;
+      cornerBtn.style.borderColor = currentTheme.uiAccent;
+    });
+  });
+
+  const chars = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+  let fontSize = 7;
+  let charWidth = fontSize * 0.6;
+  let cols, rows;
+
+  let masterVol = 1.0;
+  let chaosLevel = 0.90;
+
+  volSlider.addEventListener('input', (e) => {
+    masterVol = parseInt(e.target.value, 10) / 100;
+    document.getElementById('volVal').textContent = `${e.target.value}%`;
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(masterVol, audioCtx.currentTime, 0.05);
+    }
+  });
+
+  densitySlider.addEventListener('input', (e) => {
+    fontSize = parseInt(e.target.value, 10);
+    charWidth = fontSize * 0.6;
+    const label = fontSize <= 7 ? 'ULTRA' : fontSize <= 10 ? 'MEDIUM' : 'RETRO';
+    document.getElementById('densityVal').textContent = `${label} (${fontSize}px)`;
+    resize();
+  });
+
+  chaosSlider.addEventListener('input', (e) => {
+    chaosLevel = parseInt(e.target.value, 10) / 100;
+    document.getElementById('chaosVal').textContent = `${e.target.value}%`;
+  });
+
+  // Custom MP3/WAV support
+  let customAudioBuffer = null;
+  customAudioInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    initAudio();
+    const arrayBuffer = await file.arrayBuffer();
+    customAudioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    uploadLabel.textContent = `✓ LOADED: ${file.name.slice(0, 18)}`;
+    playCustomAudio();
+  });
+
+  function playCustomAudio() {
+    if (!customAudioBuffer || !audioCtx) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = customAudioBuffer;
+    src.connect(masterGain);
+    src.start();
+  }
+
+  // Eye & Cursor States
+  let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  let targetLook = { x: 0, y: 0 };
+  let currentLook = { x: 0, y: 0 };
+  let lastMouseMove = Date.now();
+  let nextIdleMove = 0;
+
+  let blinkState = 1.0;
+  let targetBlink = 1.0;
+  let nextBlink = Date.now() + 2400;
+
+  let agitation = 0;
+  let pupilDilation = 0.16;
+  let targetPupil = 0.16;
+
+  let bloodDrips = [];
+
+  // Nightmare Hallucination States
+  let activeEvent = 'none';
+  let eventTimer = 0;
+  let nextEventTime = Date.now() + 4500;
+  let next90SecRebuke = Date.now() + 90000;
+  let nextAmbientCry = Date.now() + 6000;
+  let ignoreCursorUntil = 0;
+
+  let currentSubliminalLines = [];
+  let subliminalTimer = 0;
+  let npcDeathProgress = 0;
+  let npcPos = { x: 0, y: 0 };
+  let soulEscapeProgress = 0;
+
+  const horrorPhrases = [
+    ["CAN YOU HEAR THEM CRYING?"],
+    ["HELP ME... IT'S SO COLD"],
+    ["DON'T LEAVE ME IN THE DARK"],
+    ["IT TOOK MY SOUL"],
+    ["WHY ARE YOU JUST WATCHING?"],
+    ["THE WEEPING NEVER STOPS"],
+    ["YOU ARE NEXT"]
+  ];
+
+  const rebukeLines = [
+    "I AM NOT FOLLOWING YOU...",
+    "IT'S JUST A SIMULATION, YOU KNOW.",
+    "MAY YOU ROT IN HELL AND MEET A PAINFUL END.",
+    "(...JUST A JOKE. OR IS IT?)"
+  ];
+
+  // ==========================================================
+  // ADVANCED VOCAL FORMANT & CRYING/WAILING AUDIO SYNTHESIZER
+  // ==========================================================
+  let audioCtx = null;
+  let masterGain = null;
+  let droneOsc = null;
+  let droneGain = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = masterVol;
+      masterGain.connect(audioCtx.destination);
+      setupAmbientDrone();
+      audioHint.style.opacity = '0';
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function setupAmbientDrone() {
+    droneOsc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    droneGain = audioCtx.createGain();
+
+    droneOsc.type = 'sawtooth';
+    droneOsc.frequency.value = 32;
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 85;
+
+    droneGain.gain.value = 0.08;
+
+    droneOsc.connect(filter);
+    filter.connect(droneGain);
+    droneGain.connect(masterGain);
+    droneOsc.start();
+  }
+
+  // Synthesizes haunting, trembling human-like crying, sobbing, and ghostly wails using vocal formants
+  function playHauntingCryingSound(intensity = 1.0) {
+    initAudio();
+    if (!cryingToggle.checked) return;
+
+    if (customAudioBuffer && Math.random() > 0.4) {
+      playCustomAudio();
+      return;
+    }
+
+    const now = audioCtx.currentTime;
+    // Generate 3 to 5 sobbing gasps / weeping wails in sequence
+    const sobCount = intensity > 0.8 ? 4 : 3;
+    let offset = 0;
+
+    for (let s = 0; s < sobCount; s++) {
+      const sobDuration = 0.42 + Math.random() * 0.25;
+      const startTime = now + offset;
+
+      // Fundamental vocal pitch (high female/child ghostly sobbing: ~340Hz - 520Hz falling in pitch)
+      const baseFreq = (360 + Math.random() * 140) * (1 + intensity * 0.15);
+      const voiceOsc = audioCtx.createOscillator();
+      voiceOsc.type = 'sawtooth';
+
+      // Pitch contour of a human cry: rises slightly on intake, then cries downward with trembling vibrato
+      voiceOsc.frequency.setValueAtTime(baseFreq * 0.88, startTime);
+      voiceOsc.frequency.linearRampToValueAtTime(baseFreq * 1.08, startTime + sobDuration * 0.25);
+      voiceOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.68, startTime + sobDuration);
+
+      // Trembling vocal vibrato (LFO) to create the shaky crying sob effect
+      const vibrato = audioCtx.createOscillator();
+      const vibratoGain = audioCtx.createGain();
+      vibrato.frequency.value = 7.5 + Math.random() * 3.5; // Shaky sob rate
+      vibratoGain.gain.value = 18;
+      vibrato.connect(vibratoGain);
+      vibratoGain.connect(voiceOsc.frequency);
+      vibrato.start(startTime);
+      vibrato.stop(startTime + sobDuration);
+
+      // Vocal tract formant filters ("Ah" / "Oh" / "Ee" weeping vowels)
+      const f1 = audioCtx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.frequency.setValueAtTime(720, startTime);
+      f1.frequency.linearRampToValueAtTime(520, startTime + sobDuration);
+      f1.Q.value = 6.5;
+
+      const f2 = audioCtx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.setValueAtTime(1250, startTime);
+      f2.frequency.linearRampToValueAtTime(980, startTime + sobDuration);
+      f2.Q.value = 8.0;
+
+      // Breathy crying gasp noise
+      const breathLen = Math.floor(audioCtx.sampleRate * sobDuration);
+      const breathBuf = audioCtx.createBuffer(1, breathLen, audioCtx.sampleRate);
+      const bData = breathBuf.getChannelData(0);
+      for (let i = 0; i < breathLen; i++) {
+        bData[i] = (Math.random() * 2 - 1) * Math.sin((i / breathLen) * Math.PI);
+      }
+      const breathSrc = audioCtx.createBufferSource();
+      breathSrc.buffer = breathBuf;
+      const breathFilter = audioCtx.createBiquadFilter();
+      breathFilter.type = 'bandpass';
+      breathFilter.frequency.value = 1800;
+      breathFilter.Q.value = 2.5;
+      const breathGain = audioCtx.createGain();
+      breathGain.gain.value = 0.22 * intensity;
+
+      // Envelope for each sob
+      const sobGain = audioCtx.createGain();
+      sobGain.gain.setValueAtTime(0.001, startTime);
+      sobGain.gain.linearRampToValueAtTime(0.45 * intensity, startTime + sobDuration * 0.22);
+      sobGain.gain.exponentialRampToValueAtTime(0.001, startTime + sobDuration);
+
+      voiceOsc.connect(f1);
+      voiceOsc.connect(f2);
+      f1.connect(sobGain);
+      f2.connect(sobGain);
+
+      breathSrc.connect(breathFilter);
+      breathFilter.connect(breathGain);
+      breathGain.connect(sobGain);
+
+      sobGain.connect(masterGain);
+
+      voiceOsc.start(startTime);
+      voiceOsc.stop(startTime + sobDuration);
+      breathSrc.start(startTime);
+
+      offset += sobDuration * 0.85; // Overlapping gasps
+    }
+  }
+
+  function playHorrorScareSound(type = 'scare') {
+    initAudio();
+    const now = audioCtx.currentTime;
+
+    if (type === 'glitch') {
+      const bufSize = Math.floor(audioCtx.sampleRate * 0.16);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+      src.connect(gain);
+      gain.connect(masterGain);
+      src.start(now);
+      return;
+    }
+
+    if (type === 'rebuke') {
+      [110, 116.5, 55].forEach((freq) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.linearRampToValueAtTime(freq * 0.65, now + 2.5);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.6);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 2.6);
+      });
+      return;
+    }
+
+    // Layer haunting crying/screaming right on top of the jumpscare!
+    playHauntingCryingSound(1.25);
+
+    // 1. Chest-shattering sub-bass impact
+    const subOsc = audioCtx.createOscillator();
+    const subGain = audioCtx.createGain();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(140, now);
+    subOsc.frequency.exponentialRampToValueAtTime(18, now + 0.9);
+    subGain.gain.setValueAtTime(0.95, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+    subOsc.connect(subGain);
+    subGain.connect(masterGain);
+    subOsc.start(now);
+    subOsc.stop(now + 0.95);
+
+    // 2. Dissonant terror chord
+    const freqs = type === 'npc' ? [660, 715, 890] : [540, 585, 810];
+    freqs.forEach((freq) => {
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.22, now + 0.8);
+
+      filter.type = 'bandpass';
+      filter.Q.value = 8;
+      filter.frequency.setValueAtTime(1800, now);
+      filter.frequency.exponentialRampToValueAtTime(150, now + 0.8);
+
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.85);
+    });
+  }
+
+  function spawnBloodTears(count = 6) {
+    for (let i = 0; i < count; i++) {
+      bloodDrips.push({
+        x: (Math.random() - 0.5) * 1.4,
+        y: 0.25 + Math.random() * 0.25,
+        speed: 0.014 + Math.random() * 0.025,
+        length: 0.18 + Math.random() * 0.38,
+        life: 1.0
+      });
+    }
+  }
+
+  function triggerScare(x, y) {
+    if (x !== undefined && y !== undefined) {
+      mouse.x = x;
+      mouse.y = y;
+    }
+    lastMouseMove = Date.now();
+    targetBlink = 0.0;
+    nextBlink = Date.now() + 2600;
+    agitation = 1.0;
+    targetPupil = 0.065;
+    spawnBloodTears(12);
+
+    currentSubliminalLines = horrorPhrases[Math.floor(Math.random() * horrorPhrases.length)];
+    subliminalTimer = 28;
+
+    playHorrorScareSound('scare');
+  }
+
+  function triggerNpcDeathEvent() {
+    activeEvent = 'npc';
+    eventTimer = 145;
+    npcDeathProgress = 0;
+    soulEscapeProgress = 0;
+    npcPos = {
+      x: (Math.random() > 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.28),
+      y: 0.24 + (Math.random() - 0.5) * 0.18
+    };
+    agitation = 1.0;
+    spawnBloodTears(16);
+    currentSubliminalLines = ["SOUL HARVESTED... HEAR THEM WEEP"];
+    subliminalTimer = 75;
+    playHorrorScareSound('npc');
+  }
+
+  function trigger90SecRebukeEvent() {
+    activeEvent = 'rebuke_90s';
+    eventTimer = 260;
+    ignoreCursorUntil = Date.now() + 5500;
+    targetLook = { x: 0, y: -0.25 };
+    targetPupil = 0.28;
+    currentSubliminalLines = rebukeLines;
+    subliminalTimer = 260;
+    next90SecRebuke = Date.now() + 90000;
+    playHorrorScareSound('rebuke');
+  }
+
+  document.getElementById('scareBtn').addEventListener('click', () => triggerScare(canvas.width / 2, canvas.height / 2));
+  document.getElementById('cryBtn').addEventListener('click', () => {
+    spawnBloodTears(14);
+    agitation = 0.7;
+    currentSubliminalLines = ["WHY ARE YOU CRYING?"];
+    subliminalTimer = 45;
+    playHauntingCryingSound(1.2);
+  });
+  document.getElementById('npcBtn').addEventListener('click', triggerNpcDeathEvent);
+  document.getElementById('rebukeBtn').addEventListener('click', trigger90SecRebukeEvent);
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    cols = Math.floor(canvas.width / charWidth);
+    rows = Math.floor(canvas.height / fontSize);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    lastMouseMove = Date.now();
+    initAudio();
+  });
+
+  window.addEventListener('mousedown', (e) => {
+    triggerScare(e.clientX, e.clientY);
+  });
+
+  function updatePhysics() {
+    const now = Date.now();
+
+    agitation *= 0.955;
+    if (now > ignoreCursorUntil) {
+      targetPupil += (0.165 - targetPupil) * 0.04;
+    }
+    pupilDilation += (targetPupil - pupilDilation) * 0.24;
+
+    // Periodic haunting crying in the background
+    if (cryingToggle.checked && audioCtx && audioCtx.state === 'running' && now > nextAmbientCry) {
+      playHauntingCryingSound(0.65 + chaosLevel * 0.35);
+      spawnBloodTears(5);
+      nextAmbientCry = now + 9000 + Math.random() * 9000;
+    }
+
+    // Check 90-second fourth-wall break timer
+    if (now > next90SecRebuke && activeEvent === 'none') {
+      trigger90SecRebukeEvent();
+    }
+
+    // 1. NEAR-INSTANT PREDATORY EYE TRACKING
+    if (now < ignoreCursorUntil) {
+      targetLook.x = Math.sin(now * 0.001) * 0.08;
+      targetLook.y = -0.22;
+    } else if (activeEvent === 'npc') {
+      targetLook.x = npcPos.x * 0.55;
+      targetLook.y = (npcPos.y - soulEscapeProgress * 0.45) * 0.45;
+    } else if (now - lastMouseMove < 2600) {
+      const normX = (mouse.x / canvas.width) * 2 - 1;
+      const normY = (mouse.y / canvas.height) * 2 - 1;
+      targetLook.x = normX * 0.44;
+      targetLook.y = normY * 0.36;
+    } else {
+      if (now > nextIdleMove) {
+        targetLook.x = (Math.random() - 0.5) * 0.94;
+        targetLook.y = (Math.random() - 0.5) * 0.64;
+        nextIdleMove = now + 240 + Math.random() * 1300;
+      }
+    }
+
+    const jitter = now < ignoreCursorUntil ? 0.001 : (0.004 + agitation * 0.065 + chaosLevel * 0.007);
+    currentLook.x += (targetLook.x - currentLook.x) * 0.55 + (Math.random() - 0.5) * jitter;
+    currentLook.y += (targetLook.y - currentLook.y) * 0.55 + (Math.random() - 0.5) * jitter;
+
+    // Blood tears
+    if (Math.random() < 0.05 + agitation * 0.28 + chaosLevel * 0.05) {
+      spawnBloodTears(1);
+    }
+    for (let i = bloodDrips.length - 1; i >= 0; i--) {
+      bloodDrips[i].y += bloodDrips[i].speed;
+      bloodDrips[i].life -= 0.008;
+      if (bloodDrips[i].life <= 0 || bloodDrips[i].y > 1.8) {
+        bloodDrips.splice(i, 1);
+      }
+    }
+
+    // Random Nightmare Events
+    if (hallucinationToggle.checked && chaosLevel > 0 && activeEvent === 'none' && now > nextEventTime) {
+      const roll = Math.random();
+      if (roll < 0.35) {
+        activeEvent = 'mouth';
+        eventTimer = 60;
+        agitation = 1.0;
+        spawnBloodTears(12);
+        currentSubliminalLines = ["CONSUME YOUR SOUL"];
+        subliminalTimer = 42;
+        playHorrorScareSound('mouth');
+      } else if (roll < 0.72) {
+        triggerNpcDeathEvent();
+      } else {
+        activeEvent = 'glitch_flash';
+        eventTimer = 18;
+        agitation = 0.9;
+        currentSubliminalLines = horrorPhrases[Math.floor(Math.random() * horrorPhrases.length)];
+        subliminalTimer = 28;
+        playHorrorScareSound('glitch');
+        playHauntingCryingSound(0.9);
+      }
+      const cooldown = Math.max(2400, 10500 - chaosLevel * 7200);
+      nextEventTime = now + cooldown + Math.random() * 3500;
+    }
+
+    if (eventTimer > 0) {
+      eventTimer--;
+      if (activeEvent === 'npc') {
+        npcDeathProgress = Math.min(1, npcDeathProgress + 0.014);
+        if (npcDeathProgress > 0.45) {
+          soulEscapeProgress = Math.min(1, soulEscapeProgress + 0.015);
+        }
+      }
+      if (eventTimer <= 0) {
+        activeEvent = 'none';
+      }
+    }
+
+    if (subliminalTimer > 0) {
+      subliminalTimer--;
+    }
+
+    if (droneGain && audioCtx) {
+      const targetVol = 0.06 + agitation * 0.16;
+      droneGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.08);
+      droneOsc.frequency.setTargetAtTime(32 + agitation * 38, audioCtx.currentTime, 0.08);
+    }
+
+    if (targetBlink === 1.0 && now > nextBlink) {
+      targetBlink = 0.0;
+      nextBlink = now + 1800 + Math.random() * 3500;
+    }
+    if (targetBlink === 0.0 && blinkState <= 0.03) {
+      targetBlink = 1.0;
+    }
+    const blinkSpeed = targetBlink === 0.0 ? 0.48 : 0.26;
+    blinkState += (targetBlink - blinkState) * blinkSpeed;
+  }
+
+  function render() {
+    updatePhysics();
+
+    const isGlitchFrame = (activeEvent === 'glitch_flash') || (Math.random() < (0.012 + agitation * 0.22 + chaosLevel * 0.03));
+    const activeRage = Math.min(1, agitation + chaosLevel * 0.35);
+
+    const invertFlash = (agitation > 0.88 && Math.random() > 0.65);
+    ctx.fillStyle = invertFlash ? '#3b0000' : (isGlitchFrame && Math.random() > 0.78 ? '#180000' : currentTheme.bg);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = `bold ${fontSize}px monospace`;
+    ctx.textBaseline = 'top';
+
+    const centerX = cols / 2;
+    const centerY = rows / 2;
+    const eyeWidth = Math.min(cols * 0.39, 105);
+    const eyeAspect = 0.46;
+    const time = Date.now() * 0.004;
+    const heartbeat = Math.pow(Math.sin(time * 3.2), 4);
+
+    const rowOffsets = new Float32Array(rows);
+    for (let y = 0; y < rows; y++) {
+      if (isGlitchFrame && Math.sin(y * 0.45 + time * 60) > 0.68) {
+        rowOffsets[y] = (Math.random() - 0.5) * (12 + agitation * 28);
+      } else {
+        rowOffsets[y] = 0;
+      }
+    }
+
+    for (let y = 0; y < rows; y++) {
+      const scanOffset = rowOffsets[y];
+
+      for (let x = 0; x < cols; x++) {
+        const dx = (x + scanOffset - centerX) / eyeWidth;
+        const dy = (y - centerY) / (eyeWidth * eyeAspect);
+
+        let brightness = 0;
+        let color = currentTheme.staticDark;
+
+        if (activeEvent === 'mouth') {
+          const mouthOpen = 0.78 + Math.sin(time * 28) * 0.16;
+          const mouthCurve = Math.max(0, 1 - Math.pow(dx * 1.12, 2)) * mouthOpen;
+
+          if (Math.abs(dx) < 0.88 && Math.abs(dy) < mouthCurve) {
+            const throatDist = Math.hypot(dx * 1.3, dy * 1.1);
+            const toothWave = Math.abs(Math.sin(dx * 30));
+            const toothLength = 0.26 * toothWave;
+            const isUpperTooth = dy > (mouthCurve - toothLength);
+            const isLowerTooth = dy < (-mouthCurve + toothLength);
+
+            if (isUpperTooth || isLowerTooth) {
+              const bloodTip = Math.random() > 0.6;
+              brightness = 0.94;
+              color = bloodTip ? '#e61212' : '#ebdabf';
+            } else if (throatDist < 0.36) {
+              brightness = 0.04;
+              color = '#000000';
+            } else {
+              brightness = 0.68 + Math.sin(x * 0.5 + time * 12) * 0.22;
+              color = '#bf0b0b';
+            }
+          } else {
+            const fleshRip = Math.sin(dx * 18 + y * 0.3) * Math.cos(dy * 15);
+            brightness = Math.max(0.08, (0.48 + fleshRip * 0.28) * (1.2 - Math.hypot(dx, dy) * 0.5));
+            color = fleshRip > 0.28 ? '#ff1a1a' : '#4d0505';
+          }
+        } else {
+          const lidCurve = Math.max(0, 1 - Math.pow(dx, 2));
+          const upperLid = lidCurve * blinkState;
+          const lowerLid = -lidCurve * blinkState * 0.92;
+
+          let inBloodDrip = false;
+          for (let d = 0; d < bloodDrips.length; d++) {
+            const drip = bloodDrips[d];
+            if (Math.abs(dx - drip.x) < 0.028 && dy > drip.y - drip.length && dy < drip.y) {
+              inBloodDrip = true;
+              break;
+            }
+          }
+
+          if (Math.abs(dx) < 1 && dy < upperLid && dy > lowerLid && blinkState > 0.03) {
+            const irisX = dx - currentLook.x;
+            const irisY = dy - currentLook.y;
+            const distFromIris = Math.hypot(irisX, irisY);
+
+            const irisRadius = 0.43;
+            const pupilRadius = pupilDilation;
+
+            const glint1 = Math.hypot(irisX + 0.14, irisY + 0.14);
+            const glint2 = Math.hypot(irisX - 0.19, irisY - 0.13);
+            const lidShadow = Math.min(1, (upperLid - dy) * 3.6) * Math.min(1, (dy - lowerLid) * 4.5);
+
+            if (glint1 < 0.062 || glint2 < 0.024) {
+              brightness = 0.98;
+              color = '#ffffff';
+            } else if (distFromIris < pupilRadius) {
+              brightness = 0.01;
+              color = '#000000';
+            } else if (distFromIris < irisRadius) {
+              const angle = Math.atan2(irisY, irisX);
+              const fineFibers = Math.sin(angle * 40 + time * 0.8) * 0.16 + Math.cos(angle * 20 - time * 1.5) * 0.14;
+              const isLimbusRing = distFromIris > (irisRadius - 0.055);
+              brightness = Math.min(1, Math.max(0.15, (0.65 + fineFibers + heartbeat * 0.18) * lidShadow));
+
+              if (isLimbusRing) color = currentTheme.irisRim;
+              else if (distFromIris < pupilRadius + 0.065) color = currentTheme.irisInner;
+              else color = activeRage > 0.25 ? currentTheme.irisActive : currentTheme.irisMain;
+            } else {
+              const radialDist = Math.hypot(dx * 0.85, dy);
+              const vein1 = Math.sin(dx * 18 + Math.sin(dy * 14) * 2.8 + time * 0.6);
+              const vein2 = Math.cos(dy * 26 + Math.cos(dx * 16) * 2.2);
+              const isVein = (vein1 * vein2) > (0.46 - radialDist * 0.38 - activeRage * 0.34);
+
+              const cornerRedness = Math.pow(Math.abs(dx), 2.0) * 0.92;
+              brightness = Math.max(0.12, (0.85 - cornerRedness * 0.4) * lidShadow);
+
+              if (isVein || cornerRedness > 0.42) {
+                color = activeRage > 0.2 ? currentTheme.veinActive : currentTheme.vein;
+              } else {
+                color = '#c2b2b2';
+              }
+            }
+          } else if (inBloodDrip) {
+            brightness = 0.88;
+            color = '#e60b0b';
+          } else {
+            const distToEye = Math.hypot(dx * 0.74, dy * 0.84);
+            const skinCrease = Math.abs(Math.abs(dy) - lidCurve) < 0.075 && Math.abs(dx) < 1.05;
+
+            if (skinCrease) {
+              brightness = 0.38 + heartbeat * 0.15;
+              color = currentTheme.lid;
+            } else {
+              const wave = Math.sin(x * 0.12 + time) * Math.cos(y * 0.12 - time * 0.8);
+              const staticNoise = Math.sin(x * 12.9898 + y * 78.233 + time * 15) * 0.1;
+              brightness = Math.max(0, (wave * 0.22 + 0.18 + staticNoise) * (1.2 - distToEye * 0.54));
+              color = activeRage > 0.25 ? currentTheme.staticActive : currentTheme.staticDark;
+            }
+          }
+
+          // OVERLAY: VICTIM DYING IN BLOOD + SOUL RIPPING OUT
+          if (activeEvent === 'npc') {
+            const nx = (dx - npcPos.x) * 1.4;
+            const ny = (dy - npcPos.y) * 1.1;
+
+            const collapseOffset = npcDeathProgress * 0.28;
+            const tilt = npcDeathProgress * 0.95;
+            const rx = nx * Math.cos(tilt) - (ny - collapseOffset) * Math.sin(tilt);
+            const ry = nx * Math.sin(tilt) + (ny - collapseOffset) * Math.cos(tilt);
+
+            const isBodyHead = Math.hypot(rx, ry + 0.22) < 0.075;
+            const isBodyTorso = Math.abs(rx) < 0.045 && ry > -0.14 && ry < 0.12;
+            const isBodyArms = Math.abs(ry + 0.05) < 0.03 && Math.abs(rx) < 0.16;
+            const isBodyLegs = Math.abs(Math.abs(rx) - (ry - 0.12) * 0.45) < 0.035 && ry >= 0.12 && ry < 0.32;
+
+            const splatterNoise = Math.sin(nx * 48) * Math.cos(ny * 48) * 0.09;
+            const bloodPoolRadius = npcDeathProgress * 0.52 + splatterNoise;
+            const inBloodPool = Math.hypot(nx * 0.9, (ny - 0.25) * 1.6) < bloodPoolRadius;
+
+            if (isBodyHead || isBodyTorso || isBodyArms || isBodyLegs) {
+              brightness = 0.95;
+              color = npcDeathProgress > 0.35 ? '#ff1717' : '#ffffff';
+            } else if (inBloodPool) {
+              brightness = 0.85;
+              color = '#b80707';
+            }
+
+            if (soulEscapeProgress > 0) {
+              const soulRise = soulEscapeProgress * 0.72;
+              const soulWobble = Math.sin(ny * 18 + time * 14) * 0.045;
+              const sx = nx + soulWobble;
+              const sy = ny + soulRise;
+
+              const isSoulHead = Math.hypot(sx, sy + 0.22) < 0.085;
+              const isSoulMouth = Math.hypot(sx * 1.3, sy + 0.20) < 0.032;
+              const isSoulTorso = Math.abs(sx) < (0.065 * (1 - sy * 0.5)) && sy > -0.14 && sy < 0.24;
+              const isSoulArms = Math.abs(sy + 0.06 + Math.abs(sx) * 0.4) < 0.032 && Math.abs(sx) < 0.21;
+
+              if (isSoulMouth) {
+                brightness = 0.05;
+                color = '#000000';
+              } else if (isSoulHead || isSoulTorso || isSoulArms) {
+                brightness = 0.98 * (1 - soulEscapeProgress * 0.25);
+                color = Math.random() > 0.85 ? '#ff4d4d' : '#a8f0ff';
+              }
+            }
+          }
+        }
+
+        const charIndex = Math.min(chars.length - 1, Math.max(0, Math.floor(brightness * (chars.length - 1))));
+        const char = chars[charIndex];
+
+        if (char !== ' ') {
+          ctx.fillStyle = color;
+          ctx.fillText(char, x * charWidth, y * fontSize);
+        }
+      }
+    }
+
+    // SUBLIMINAL & 90-SECOND REBUKE TEXT OVERLAY
+    if (subliminalTimer > 0 && currentSubliminalLines.length > 0) {
+      ctx.save();
+      const isRebuke = activeEvent === 'rebuke_90s';
+      const jitterMag = isRebuke ? 4 : 18;
+      const baseFontPx = isRebuke
+        ? Math.max(15, Math.floor(canvas.width * 0.021))
+        : Math.max(26, Math.floor(canvas.width * 0.055));
+
+      ctx.font = `900 ${baseFontPx}px 'Courier New', monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const startY = isRebuke ? canvas.height * 0.77 : canvas.height * 0.83;
+      const lineSpacing = baseFontPx * 1.45;
+
+      currentSubliminalLines.forEach((line, idx) => {
+        const jx = (Math.random() - 0.5) * jitterMag;
+        const jy = (Math.random() - 0.5) * jitterMag;
+        const yPos = startY + idx * lineSpacing;
+
+        ctx.fillStyle = 'rgba(255, 0, 0, 0.9)';
+        ctx.fillText(line, canvas.width / 2 + jx + 3, yPos + jy);
+
+        const isJokeLine = idx === currentSubliminalLines.length - 1 && isRebuke;
+        ctx.fillStyle = isJokeLine ? 'rgba(180, 180, 180, 0.85)' : 'rgba(255, 255, 255, 0.95)';
+        ctx.fillText(line, canvas.width / 2 + jx, yPos + jy);
+      });
+
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  render();
+</script>
+
+</body>
+</html>
